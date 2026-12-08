@@ -4,12 +4,10 @@ Este documento analiza la ecuación diferencial de la tesis (Fase II: Diseño, p
 y su implementación en `BackAPI/src/services/calculator.py`, junto con su formalización en
 Lean 4 + Mathlib (`Lean/OptimoEconomico/*.lean`).
 
-> **Estado de la verificación.** Todas las identidades algebraicas y derivadas que se citan
-> aquí están comprobadas simbólicamente con SymPy, y los contraejemplos numéricamente.
-> Los archivos Lean **todavía no se han compilado**, porque el entorno donde se escribieron
-> no tenía Lean instalado. Las definiciones y los enunciados son fieles a la tesis. Es
-> probable que alguna táctica (`field_simp`, `linarith`) necesite un ajuste menor al
-> compilar con `lake build`.
+> **Estado de la verificación.** `lake build` compila los 4 archivos sin errores
+> (Lean 4.29.0 + Mathlib v4.29.0), sin `sorry`, y los teoremas solo dependen de los
+> axiomas estándar (`propext`, `Classical.choice`, `Quot.sound`). Los contraejemplos
+> numéricos se verificaron con SciPy, y las identidades también con SymPy.
 
 ## 1. El modelo
 
@@ -87,7 +85,57 @@ La ecuación `Ct'(e) = 0` es condición **necesaria** de óptimo interior, **no 
 ampliar el intervalo hasta encontrar un cambio de signo y quedarse con la raíz mayor. Por
 último, comparar `Ct(e*)` con `Ct(0)` y devolver el menor.
 
-## 6. Cómo compilar
+## 6. ¿Vale la ecuación para CUALQUIER geometría? (`General.lean`)
+
+Toda capa de aislante con superficies paralelas se describe con una sola función, `S(e)`,
+que es el área exterior del aislante. Entonces `V'(e) = S(e)` y
+`R(e) = ∫₀ᵉ dx/(k S(x)) + 1/(h S(e))`, y se demuestra en Lean, **para S arbitraria**:
+
+| Resultado | Teorema |
+|---|---|
+| `R'(e) = (h S − k S') / (k h S²)` | `General.hasDerivAt_resistencia` |
+| **Condición crítica general:** `h·S ≤ k·S'` (es decir `S'/S ≥ h/k`). Ahí `Ct' > 0` y no puede haber óptimo | `General.dCosto_pos_of_critico` |
+| **Tu ecuación vale para toda geometría:** `Ct' = 0 ⇔ S R²/R' = (K/Cm)ΔT ⇔ k h S³ R² / (h S − k S') = (K/Cm)ΔT` | `General.estacionario_iff`, `General.ecuacion_explicita` |
+| Todo mínimo local interior cumple la ecuación (Fermat) | `General.ecuacion_de_minimo_local` |
+| Siempre existe un espesor óptimo en `[0,∞)`: es `e = 0` o una raíz de la ecuación | `General.existe_minimo_global` |
+
+Plana (`S = A`), cilindro (`S = 2πL(r+e)`) y esfera (`S = 4π(r+e)²`) son casos particulares.
+Con `S'/S = n/ρ` se recupera el radio crítico `r_c = n·k/h` (n = 0, 1, 2).
+
+### Criterio de unicidad (nuevo)
+
+Para la familia `S ∝ ρⁿ` (n = 0 plana, 1 cilindro, 2 esfera; n no entero ≈ formas
+intermedias), con `b = h·r/k` el número de Biot del cuerpo, la ecuación tiene **una
+única raíz, y esa raíz es el mínimo global**, si y solo si
+
+    h·r/k ≥ (n + √(n² + 2n)) / 2
+
+| Geometría | Umbral | En radios críticos |
+|---|---|---|
+| Plana (n = 0) | 0 | siempre única |
+| Cilindro (n = 1) | (1+√3)/2 ≈ 1,366 | `r ≥ 1,366·r_c` |
+| Esfera (n = 2) | 1+√2 ≈ 2,414 | `r ≥ 1,207·r_c` |
+
+El umbral se obtiene analíticamente imponiendo `ψ'(b) = 0`, con `ψ = S R²/R'`, lo que da
+`2b² − 2nb − n = 0`. Coincide hasta el cuarto decimal con el cálculo numérico para
+n = 0,5; 1; 1,5; 2; 3. **Por debajo del umbral (incluso un poco por ENCIMA del radio
+crítico) puede haber dos raíces:** la menor es un máximo y la mayor un mínimo local, que
+hay que comparar con `e = 0`. Este resultado todavía no está formalizado en Lean.
+
+### Supuestos de validez de la ecuación general
+
+1. **Conducción unidimensional.** Es exacta solo para plano, cilindro y esfera, donde por
+   simetría las isotermas son superficies paralelas. Para ductos rectangulares, codos o
+   bridas `R(e)` no es `∫dx/(kS)` y habría que usar factores de forma. La ecuación
+   `V'/Q' = −K/Cm` sigue valiendo, pero con otra `Q(e)`.
+2. **`h` constante.** En las correlaciones de la tesis, `h` depende del diámetro exterior,
+   que crece con `e`. Cuantificado para la ec. (7) con v = 2 m/s: el error en el espesor
+   óptimo es ≤ 1,1 % (r = 1 cm) y baja a 0,5 % (r = 25 cm). **El supuesto es razonable.**
+3. **Sin valor temporal del dinero.** `K` multiplica años de forma lineal. Con una tasa de
+   descuento, `añ` debe reemplazarse por el factor de valor presente `(1−(1+i)^−n)/i`, y la
+   ecuación no cambia de forma.
+
+## 7. Cómo compilar
 
 ```bash
 curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh

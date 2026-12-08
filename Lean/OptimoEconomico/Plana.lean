@@ -93,10 +93,10 @@ theorem ecuacion_iff_espesorOptimo (hCm : 0 < Cm) (hK : 0 ≤ K) (hk : 0 < k) (h
   · intro H
     subst H
     rw [div_eq_div_iff hZ hCm0]
-    have hopt : (s - k / h) * h + k = s * h := by field_simp
+    have hopt : (s - k / h) * h + k = s * h := by field_simp; try ring
     rw [hopt, mul_pow, hs2]
     field_simp
-    ring
+    try ring
 
 /-- **Lo que la tesis no demuestra: que el punto estacionario es un MÍNIMO GLOBAL.**
 Para todo espesor admisible `e` (`eh + k > 0`, en particular todo `e ≥ 0`),
@@ -121,15 +121,15 @@ theorem minimo_global (hCm : 0 < Cm) (hK : 0 < K) (hk : 0 < k) (hh : 0 < h) (hΔ
   have hKs : K = Cm * s ^ 2 / (k * ΔT) := by
     rw [hs2]
     field_simp
-    ring
+    try ring
   subst hKs
-  have hopt : (s - k / h) * h + k = s * h := by field_simp
+  have hopt : (s - k / h) * h + k = s * h := by field_simp; try ring
   rw [hopt]
   have key : Cm * e + Cm * s ^ 2 / (k * ΔT) * ΔT * k * h / (e * h + k)
       - (Cm * (s - k / h) + Cm * s ^ 2 / (k * ΔT) * ΔT * k * h / (s * h))
       = Cm * (e * h + k - s * h) ^ 2 / (h * (e * h + k)) := by
     field_simp
-    ring
+    try ring
   have hpos : 0 ≤ Cm * (e * h + k - s * h) ^ 2 / (h * (e * h + k)) :=
     div_nonneg (mul_nonneg hCm.le (sq_nonneg _)) (mul_pos hh he).le
   linarith
@@ -146,9 +146,9 @@ theorem no_rentable (hCm : 0 < Cm) (hk : 0 < k) (hh : 0 < h)
   have key : Cm * e + K * ΔT * k * h / (e * h + k) - (Cm * 0 + K * ΔT * k * h / (0 * h + k))
       = e * (Cm * (e * h + k) - K * ΔT * h ^ 2) / (e * h + k) := by
     field_simp
-    ring
+    try ring
   have hpos : 0 ≤ e * (Cm * (e * h + k) - K * ΔT * h ^ 2) / (e * h + k) :=
-    div_nonneg (mul_nonneg he (by nlinarith)) hD.le
+    div_nonneg (mul_nonneg he (by nlinarith [mul_nonneg hCm.le (mul_nonneg he hh.le)])) hD.le
   linarith
 
 /-- `e_opt > 0` exactamente cuando `K·ΔT·h² > Cm·k`; si no, vale `no_rentable`. -/
@@ -158,7 +158,7 @@ theorem espesorOptimo_pos_iff (hCm : 0 < Cm) (hk : 0 < k) (hh : 0 < h) :
   have hh0 := hh.ne'
   have e1 : k * (K / Cm) * ΔT - (k / h) ^ 2 = k * (K * ΔT * h ^ 2 - Cm * k) / (Cm * h ^ 2) := by
     field_simp
-    ring
+    try ring
   unfold espesorOptimo
   rw [sub_pos, Real.lt_sqrt (div_pos hk hh).le, ← sub_pos, e1,
     div_pos_iff_of_pos_right (mul_pos hCm (pow_pos hh 2)), mul_pos_iff_of_pos_left hk, sub_pos]

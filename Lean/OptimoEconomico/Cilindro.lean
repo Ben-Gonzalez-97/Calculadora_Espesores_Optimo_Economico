@@ -75,8 +75,8 @@ theorem hasDerivAt_resistencia (hk : 0 < k) (hh : 0 < h) (hr : 0 < r) {e : ℝ} 
     ((hasDerivAt_id' e).add_const r).const_mul h
   have h4 := h2.add (h3.inv (mul_pos hh hρ).ne')
   convert h4 using 1 <;> first
-    | (funext x; simp only [resistencia]; ring)
-    | (field_simp; ring)
+    | (funext x; simp only [resistencia, Pi.add_apply, Pi.inv_apply, Pi.mul_apply, Pi.div_apply]; ring)
+    | (field_simp; try ring)
 
 /-- **La derivada del calor de la tesis es correcta.** -/
 theorem hasDerivAt_calor (hk : 0 < k) (hh : 0 < h) (hr : 0 < r) {e : ℝ} (he : 0 ≤ e) :
@@ -92,17 +92,17 @@ theorem hasDerivAt_calor (hk : 0 < k) (hh : 0 < h) (hr : 0 < r) {e : ℝ} (he : 
   have h1 := ((hasDerivAt_resistencia hk hh hr he).inv hR.ne').const_mul (2 * π * L * ΔT)
   unfold A at hA0
   convert h1 using 1 <;> first
-    | (funext x; simp only [calor]; ring)
-    | (unfold dCalor A; simp only [resistencia]; field_simp; ring)
+    | (funext x; simp only [calor, Pi.add_apply, Pi.inv_apply, Pi.mul_apply, Pi.div_apply]; ring)
+    | (unfold dCalor A; simp only [resistencia]; field_simp; try ring)
 
 theorem hasDerivAt_costo (hk : 0 < k) (hh : 0 < h) (hr : 0 < r) {e : ℝ} (he : 0 ≤ e) :
     HasDerivAt (costo Cm K L ΔT k h r) (dCosto Cm K L ΔT k h r e) e := by
   have hx : HasDerivAt (fun x : ℝ => x + r) 1 e := (hasDerivAt_id' e).add_const r
   have hV : HasDerivAt (fun x : ℝ => π * L * ((x + r) ^ 2 - r ^ 2)) (π * L * (2 * (e + r))) e := by
     have := ((hx.mul hx).sub_const (r ^ 2)).const_mul (π * L)
-    convert this using 1 <;> first | (funext x; ring) | ring
+    convert this using 1 <;> first | (funext x; simp only [Pi.add_apply, Pi.inv_apply, Pi.mul_apply, Pi.div_apply]; ring) | ring
   have := (hV.const_mul Cm).add ((hasDerivAt_calor (L := L) (ΔT := ΔT) hk hh hr he).const_mul K)
-  convert this using 1 <;> first | (funext x; simp only [costo]) | (unfold dCosto; ring)
+  convert this using 1 <;> first | (funext x; simp only [costo]) | ((try unfold dCosto); (try simp only [Pi.mul_apply]); ring)
 
 /-- Factorización clave: `Ct'(e) = 2πL/A² · (Cm·(e+r)·A² − K·ΔT·h·k·(h(e+r) − k))`. -/
 theorem dCosto_eq (hk : 0 < k) (hh : 0 < h) (hr : 0 < r) {e : ℝ} (he : 0 ≤ e) :
@@ -112,7 +112,7 @@ theorem dCosto_eq (hk : 0 < k) (hh : 0 < h) (hr : 0 < r) {e : ℝ} (he : 0 ≤ e
   have hA0 := (A_pos hk hh hr he).ne'
   unfold dCosto dCalor
   field_simp
-  ring
+  try ring
 
 /-- **Debajo del radio crítico no hay óptimo.** Si `e + r ≤ k/h`, entonces `Ct'(e) > 0`:
 agregar aislante siempre encarece. -/

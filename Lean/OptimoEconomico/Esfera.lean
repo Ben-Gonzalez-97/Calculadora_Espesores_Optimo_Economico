@@ -66,7 +66,7 @@ theorem resistencia_eq (hk : 0 < k) (hh : 0 < h) (hr : 0 < r) {e : ℝ} (he : 0 
   have := hr.ne'
   unfold resistencia B
   field_simp
-  ring
+  try ring
 
 theorem resistencia_pos (hk : 0 < k) (hh : 0 < h) (hr : 0 < r) {e : ℝ} (he : 0 ≤ e) :
     0 < resistencia k h r e := by
@@ -94,8 +94,8 @@ theorem hasDerivAt_resistencia (hk : 0 < k) (hh : 0 < h) (hr : 0 < r) {e : ℝ} 
   have t1 := (hasDerivAt_id' e).div d1 (by positivity)
   have t2 := (hasDerivAt_const e (1 : ℝ)).div d2 (by positivity)
   convert t1.add t2 using 1 <;> first
-    | (funext x; simp only [resistencia]; ring)
-    | (field_simp; ring)
+    | (funext x; simp only [resistencia, Pi.add_apply, Pi.inv_apply, Pi.mul_apply, Pi.div_apply]; ring)
+    | (field_simp; try ring)
 
 /-- **La derivada del calor de la tesis (con `r²`) es correcta.** -/
 theorem hasDerivAt_calor (hk : 0 < k) (hh : 0 < h) (hr : 0 < r) {e : ℝ} (he : 0 ≤ e) :
@@ -110,8 +110,8 @@ theorem hasDerivAt_calor (hk : 0 < k) (hh : 0 < h) (hr : 0 < r) {e : ℝ} (he : 
   have := hρ.ne'
   have h1 := ((hasDerivAt_resistencia hk hh hr he).inv hR.ne').const_mul ΔT
   convert h1 using 1 <;> first
-    | (funext x; simp only [calor]; ring)
-    | (unfold dCalor; rw [resistencia_eq hk hh hr he]; field_simp; ring)
+    | (funext x; simp only [calor, Pi.add_apply, Pi.inv_apply, Pi.mul_apply, Pi.div_apply]; ring)
+    | (unfold dCalor; rw [resistencia_eq hk hh hr he]; field_simp; try ring)
 
 theorem hasDerivAt_costo (hk : 0 < k) (hh : 0 < h) (hr : 0 < r) {e : ℝ} (he : 0 ≤ e) :
     HasDerivAt (costo Cm K ΔT k h r) (dCosto Cm K ΔT k h r e) e := by
@@ -119,8 +119,8 @@ theorem hasDerivAt_costo (hk : 0 < k) (hh : 0 < h) (hr : 0 < r) {e : ℝ} (he : 
   have hV := (((hx.mul hx).mul hx).sub_const (r ^ 3)).const_mul (4 / 3 * π)
   have := (hV.const_mul Cm).add ((hasDerivAt_calor (ΔT := ΔT) hk hh hr he).const_mul K)
   convert this using 1 <;> first
-    | (funext x; simp only [costo]; ring)
-    | (unfold dCosto; ring)
+    | (funext x; simp only [costo, Pi.add_apply, Pi.inv_apply, Pi.mul_apply, Pi.div_apply]; ring)
+    | ((try unfold dCosto); (try simp only [Pi.mul_apply]); ring)
 
 /-- Factorización: `Ct'(e) = 4π(e+r)/B² · (Cm (e+r) B² − K ΔT h k r² (h(e+r) − 2k))`. -/
 theorem dCosto_eq (hk : 0 < k) (hh : 0 < h) (hr : 0 < r) {e : ℝ} (he : 0 ≤ e) :
@@ -130,7 +130,7 @@ theorem dCosto_eq (hk : 0 < k) (hh : 0 < h) (hr : 0 < r) {e : ℝ} (he : 0 ≤ e
   have hB := (B_pos hk hh hr he).ne'
   unfold dCosto dCalor
   field_simp
-  ring
+  try ring
 
 /-- **Debajo del radio crítico (`e + r ≤ 2k/h`) no hay óptimo:** `Ct'(e) > 0`. -/
 theorem dCosto_pos_bajo_radio_critico (hCm : 0 < Cm) (hK : 0 ≤ K) (hΔT : 0 ≤ ΔT)
@@ -174,7 +174,7 @@ theorem ladoIzqCodigo_eq (hk : 0 < k) (hh : 0 < h) (hr : 0 < r) {e : ℝ} (he : 
   have hD : h * (e + r) - 2 * k ≠ 0 := by linarith
   unfold ladoIzqCodigo ladoIzqTesis B
   field_simp
-  ring
+  try ring
 
 /-- Por tanto, para todo espesor `e > 0` el código resuelve una ecuación distinta:
 su lado izquierdo es estrictamente menor, así que su raíz NO es punto estacionario del costo
