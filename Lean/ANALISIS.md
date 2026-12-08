@@ -120,7 +120,13 @@ El umbral se obtiene analíticamente imponiendo `ψ'(b) = 0`, con `ψ = S R²/R'
 `2b² − 2nb − n = 0`. Coincide hasta el cuarto decimal con el cálculo numérico para
 n = 0,5; 1; 1,5; 2; 3. **Por debajo del umbral (incluso un poco por ENCIMA del radio
 crítico) puede haber dos raíces:** la menor es un máximo y la mayor un mínimo local, que
-hay que comparar con `e = 0`. Este resultado todavía no está formalizado en Lean.
+hay que comparar con `e = 0`.
+
+**Formalizado en `Unicidad.lean`:** la derivada exacta de `ψ` en el borde (`psiCil_deriv`,
+`psiEsf_deriv`) y su signo: `ψ'(b) ≥ 0 ⇔ b ≥ (1+√3)/2` en el cilindro y `b ≥ 1+√2` en la esfera
+(`psiCil_umbral`, `psiEsf_umbral`). Esto demuestra que el umbral es **necesario**: por debajo,
+`ψ` empieza decreciendo y aparecen dos raíces. La **suficiencia** (que `ψ` sea creciente en
+todo `[b, ∞)` por encima del umbral) está verificada numéricamente, pero aún no en Lean.
 
 ### Supuestos de validez de la ecuación general
 
