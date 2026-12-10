@@ -73,20 +73,23 @@ La ecuación `Ct'(e) = 0` es condición **necesaria** de óptimo interior, **no 
 
 ## 5. Errores en `calculator.py` 🐞
 
+> **Corregidos en esta PR: #1 (esfera), #6 y #7 (eficiencia).** Ahora la API coincide con
+> `argmin Ct` (calculado numéricamente) en las tres geometrías. Los demás quedan pendientes.
+
 | # | Problema | Efecto | Prueba |
 |---|---|---|---|
-| 1 | **Esfera:** el denominador tiene `(e+r)**2` donde debe ir `r**2` | Para todo `e>0` resuelve otra ecuación. r = 0.05 da e = 0.364 cuando lo correcto es 0.110; r = 0.5 da 0.364 cuando lo correcto es 0.243 | `Esfera.ladoIzqCodigo_eq`, `Esfera.ladoIzqCodigo_lt` |
+| 1 ✅ | **Esfera:** el denominador tiene `(e+r)**2` donde debe ir `r**2` | Para todo `e>0` resuelve otra ecuación. r = 0.05 da e = 0.364 cuando lo correcto es 0.110; r = 0.5 da 0.364 cuando lo correcto es 0.243 | `Esfera.ladoIzqCodigo_eq`, `Esfera.ladoIzqCodigo_lt` |
 | 2 | **Plana sin rentabilidad:** `sp.solve` devuelve dos raíces negativas y el código toma la primera | Devuelve `e = −0.345` (además de la rama equivocada) cuando lo correcto es `e = 0` | `Plana.no_rentable` |
 | 3 | **Cilindro:** el intervalo de búsqueda `[0, 10r]` es demasiado pequeño | Error con r = 0.002, 0.004 y 0.01 (por ejemplo, con r = 0.01 la raíz está en 0.127 > 0.1) | numérico |
 | 4 | **Cilindro con `r < r_c`:** hay un polo en `e = r_c − r` y dos raíces. `safe_f_num` sustituye `inf` por `1e6` | `brentq` puede converger al polo o al **máximo** | numérico |
 | 5 | **Convección exterior vertical turbulenta:** el código pone `(v**4/H)**0.5` y la tesis (ec. 6) pone `⁵√(v⁴/H)` | `h` sale muy grande (no es una ecuación de la tesis, pero está mal transcrita) | tesis pág. 77 |
-| 6 | **Eficiencia, gráfica contra `η`:** el rango por defecto es `10…100` (en %), y el backend lo sustituye sin dividir entre 100 (el cálculo normal sí divide, en `calculationHandler.js`) | `K` sale entre 10 y 100 veces mayor. Ejemplo: en pared plana, con η = 85 da `e = 2,85 m` en vez de `0,28 m` | `api/calculations.py`, `graphHandler.js` |
-| 7 | **Eficiencia, modelo:** `K` multiplica por `η` (ver §3.5) | El espesor queda subestimado (tabla siguiente) | `Codigo.plana_subestima`, `Codigo.cil_raiz_creciente`, `Codigo.esf_raiz_creciente` |
+| 6 ✅ | **Eficiencia, gráfica contra `η`:** el rango por defecto es `10…100` (en %), y el backend lo sustituye sin dividir entre 100 (el cálculo normal sí divide, en `calculationHandler.js`) | `K` sale entre 10 y 100 veces mayor. Ejemplo: en pared plana, con η = 85 da `e = 2,85 m` en vez de `0,28 m` | `api/calculations.py`, `graphHandler.js` |
+| 7 ✅ | **Eficiencia, modelo:** `K` multiplica por `η` (ver §3.5) | El espesor queda subestimado (tabla siguiente) | `Codigo.plana_subestima`, `Codigo.cil_raiz_creciente`, `Codigo.esf_raiz_creciente` |
 
 **Efecto numérico** (k = 0,04, h = 10, ΔT = 150, Cm = 500, C2 = 0,10, ha = 7968, añ = 10,
 η = 0,85). Espesores en metros:
 
-| Caso | Código actual | Tesis (`η·`, ec. correcta) | Correcto (`/η`) | `argmin Ct` numérico (`/η`) |
+| Caso | Código antes de esta PR | Tesis (`η·`, ec. correcta) | Correcto (`/η`) | `argmin Ct` numérico (`/η`) |
 |---|---|---|---|---|
 | Esfera r = 0,25 | 0,281 | 0,167 | 0,188 | 0,188 |
 | Esfera r = 0,5 | 0,281 | 0,200 | 0,227 | 0,227 |

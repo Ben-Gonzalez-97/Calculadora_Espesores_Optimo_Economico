@@ -2,7 +2,7 @@
 # Lo que hace `calculator.py`, y el efecto de la eficiencia `η`
 
 * La ecuación de pared plana del código, `(e + k/h)² = k·(K/Cm)·ΔT`, es la de la tesis.
-* La eficiencia: la tesis (pág. 56) y el código usan `K = C2·ha·añ·η·10⁻³`. Si la planta
+* La eficiencia: la tesis (pág. 56) y el código (antes de corregirlo) usan `K = C2·ha·añ·η·10⁻³`. Si la planta
   tiene eficiencia `η`, para reponer un calor `Q` hay que comprar `Q/η` de combustible, así
   que lo correcto es `K = C2·ha·añ·10⁻³/η`. El `K` del código es `η²` veces el correcto
   y, como la raíz crece con `K`, **el código subestima el espesor óptimo** en las tres

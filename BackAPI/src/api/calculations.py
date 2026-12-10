@@ -181,7 +181,8 @@ def plot_espesor():
 
     for v_iter_val in np.arange(min_to_use, max_to_use + step_to_use, step_to_use):
         current_known_values = known_values.copy()
-        current_known_values[variable] = v_iter_val
+        # La eficiencia se grafica en % (10…100), pero las ecuaciones la usan como fracción.
+        current_known_values[variable] = v_iter_val / 100 if variable == 'eta' else v_iter_val
 
         valor_principal_calculado = None
         h_calculado_iter = None
