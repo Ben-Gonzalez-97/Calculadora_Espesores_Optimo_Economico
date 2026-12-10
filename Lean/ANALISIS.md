@@ -4,9 +4,11 @@ Este documento analiza la ecuación diferencial de la tesis (Fase II: Diseño, p
 y su implementación en `BackAPI/src/services/calculator.py`, junto con su formalización en
 Lean 4 + Mathlib (`Lean/OptimoEconomico/*.lean`).
 
-> **Estado de la verificación.** `lake build` compila los 6 archivos sin errores
+> **Estado de la verificación.** `lake build` compila los 8 archivos sin errores
 > (Lean 4.29.0 + Mathlib v4.29.0), sin `sorry`, y los teoremas solo dependen de los
-> axiomas estándar (`propext`, `Classical.choice`, `Quot.sound`). Los contraejemplos
+> axiomas estándar (`propext`, `Classical.choice`, `Quot.sound`). `Verificacion.lean` lo
+> comprueba en cada compilación para los 90 teoremas: si apareciera un `sorry` o un axioma
+> nuevo, `lake build` fallaría. Los contraejemplos
 > numéricos se verificaron con SciPy, y las identidades también con SymPy.
 
 ## 1. El modelo
@@ -166,6 +168,35 @@ raíz y positiva después.
 caso contrario. Numéricamente, el umbral es exacto: con `r = 0,9·umbral·k/h` el lado
 izquierdo deja de ser monótono, y con `r = umbral·k/h` ya lo es.
 
+### Unicidad para CUALQUIER geometría (`GeneralUnicidad.lean`)
+
+La estructura `Capa` agrupa todo lo que define una capa de aislante: `k`, `h`, el área
+exterior `S(e)` con sus derivadas `S'` y `S''`, el volumen `V` (con `V' = S`) y la resistencia de conducción
+`Rc` (con `Rc' = 1/(kS)`). Con `R = Rc + 1/(hS)`, `D = hS − kS'` y
+`Φ = S R²/R' = k h S³ R²/D`, se demuestra:
+
+    Φ' = S·R·(2D² + k h S R G) / D²,     G = 2 h S S' + k S S'' − 3 k S'²
+
+| Resultado | Teorema |
+|---|---|
+| Derivada de `Φ` para cualquier `S` | `Capa.hasDerivAt_phi` |
+| **Criterio exacto:** si `2D² + k h S R G > 0` en todo `e > 0`, `Φ` es estrictamente creciente | `Capa.phi_strictMonoOn` |
+| **Criterio solo geométrico:** basta `3kS'² ≤ 2hSS' + kSS''` (`G ≥ 0`), que no depende de los datos económicos | `Capa.phi_strictMonoOn_of_G` |
+| **Condición necesaria en el borde:** si `2D(0)² + kG(0) < 0`, `Φ` empieza decreciendo | `Capa.deriv_phi_neg_of_borde` |
+| Si `Φ` es creciente: raíz única = mínimo global; si no hay raíz, no aislar; existencia por valor intermedio | `Capa.optimo_unico`, `Capa.no_aislar`, `Capa.existe_raiz` |
+| Plano, cilindro y esfera son `Capa`s (las hipótesis no son vacías) | `plana`, `cilindro`, `esfera` |
+| Pared plana: `G = 0`, así que el óptimo es único siempre | `plana_phi_strictMonoOn` |
+| Criterio geométrico: cilindro `h r/k ≥ 1,5`, esfera `h r/k ≥ 2,5` | `cilindro_G_nonneg`, `esfera_G_nonneg` |
+| **Comprobación cruzada:** el `Φ` general coincide exactamente con el lado izquierdo de la tesis en el cilindro y la esfera | `cilindro_phi_eq`, `esfera_phi_eq` |
+
+En `e = 0` vale `R = 1/(hS)`, y la condición exacta queda `2D² + kG ≥ 0`. Para `S ∝ ρⁿ` es
+`2b² − 2nb − n ≥ 0`: se recupera el umbral `(n + √(n²+2n))/2`. El criterio `G ≥ 0`, que es
+local y algebraico, da `hρ/k ≥ (2n+1)/2`. Es algo más conservador, pero se comprueba solo con
+la forma del cuerpo. Por ejemplo, para el desplazamiento paralelo de un cuerpo convexo, la
+fórmula de Steiner `S(e) = S₀ + 2Me + 4πe²` hace de `G` un polinomio cúbico en `e`. Esto vale
+con la salvedad del supuesto 1 de abajo: la conducción 1-D es solo una aproximación fuera de
+plano, cilindro y esfera.
+
 ### Supuestos de validez de la ecuación general
 
 1. **Conducción unidimensional.** Es exacta solo para plano, cilindro y esfera, donde por
@@ -179,11 +210,53 @@ izquierdo deja de ser monótono, y con `r = umbral·k/h` ya lo es.
    descuento, `añ` debe reemplazarse por el factor de valor presente `(1−(1+i)^−n)/i`, y la
    ecuación no cambia de forma.
 
-## 7. Cómo compilar
+## 7. Antecedentes en la literatura
+
+Revisión hecha en diciembre de 2026 en Google Scholar, OpenAlex, arXiv, DergiPark, Hrčak y la revista
+*Minería y Geología*. Se leyó el texto completo de las fuentes marcadas con [L]. No encontrar
+un resultado no prueba que no exista.
+
+| Tema | Estado | Evidencia |
+|---|---|---|
+| Unicidad del óptimo y umbral en `h·r/k` | **No encontrado** | Aziz (1997) y Kulkarni (1999) estudian el radio crítico solo térmicamente, sin costos. Johns & Lior (1979) [L] suponen que toda tubería está por encima del radio crítico, o sea, esquivan el caso. Ihueze (2007) [L] llama «óptimo» a un espesor térmico, sin modelo de costos, y no estudia la unicidad |
+| Eficiencia: `η` divide | **Publicado** | Kaynaklı (2013) [L]: `E = 86400·HDD·U/η`. Fertelli (2013) [L], a partir de Bolattürk (2006): «dividing the annual heat loss by the efficiency of the heating system». Kürekci & Özcan (2020) [L]: `m = q/(H_u·η)`. No se encontró ningún trabajo que multiplique por `η` |
+| Fuente citada por la tesis | — | Gilbert-Hernández et al. (2016) [L] no incluye `η` y usa el método discreto de Isover (espesores comerciales), sin derivadas ni radio crítico. El `·η` lo introdujo la tesis |
+| Verificación formal | **Prácticamente sin precedentes** | Deniz et al. (2022) formalizan en HOL Light la ecuación del calor 1-D en una placa. No se encontró nada sobre resistencia térmica, radio crítico, espesor de aislamiento ni optimización termoeconómica en Lean, Coq/Rocq, Isabelle o HOL |
+| Geometría arbitraria `S(e)` | **Parcial** | Aziz (1997) y Chou (2003) tratan secciones no circulares con análisis 2-D y factores de forma. No se encontró la forma `R = ∫dx/(kS) + 1/(hS)` con el criterio `hS ≤ kS'`, ni el criterio de unicidad `G ≥ 0` |
+
+**Nota sobre Ihueze (2007).** Además de no modelar costos, afirma un espesor crítico
+`t_ic = k_i/h_o` para la **pared plana** (ec. 24). En una pared plana el área no crece con
+el espesor y las pérdidas bajan siempre (`S' = 0`, así que `D = hS > 0` para todo `e`), de
+modo que no existe espesor crítico. Su ec. (36) da además un espesor negativo, `t_i = −k_i/(h_1+h_o)`.
+
+**Posibles aportes de este trabajo:** (1) el criterio de unicidad necesario y suficiente, con
+mínimo global y existencia; (2) la ecuación y los criterios crítico y de unicidad para
+cualquier geometría; (3) la verificación formal completa en Lean; (4) la corrección del
+tratamiento de `η`, respaldada por la literatura. Antes de afirmar prioridad conviene leer el
+texto completo de Kaynaklı (2014), de Keçebaş et al. (2011, ATE 31:3929) y de las normas
+ISO 12241 y VDI 2055.
+
+**Referencias**
+
+1. Aziz, A. (1997). The critical thickness of insulation. *Heat Transfer Eng.* 18(2):61–91. doi:10.1080/01457639708939897
+2. Kulkarni, M. (1999). Critical radius for radial heat conduction: a necessary criterion but not always sufficient. ASME IMECE, 369–382. doi:10.1115/imece1999-1140 (la versión en *Appl. Therm. Eng.* fue retractada: doi:10.1016/j.applthermaleng.2017.12.072)
+3. Johns, G. F. & Lior, N. (1979). Optimal insulation of solar heating system pipes and tanks. *Energy* 4:593–621.
+4. Ihueze, C. C. (2007). Optimum insulation models for one dimensional steady state heating. *J. Eng. Appl. Sci.* 3:76–86.
+5. Kaynaklı, Ö. (2014). Economic thermal insulation thickness for pipes and ducts: a review. *Renew. Sustain. Energy Rev.* 30:184–194. doi:10.1016/j.rser.2013.09.026
+6. Kaynaklı, Ö. (2013). Optimum thermal insulation thicknesses and payback periods for building walls in Turkey. *Isı Bilimi ve Tekniği Dergisi* 33(2):45–55.
+7. Fertelli, A. (2013). Determination of optimum insulation thickness for different building walls in Turkey. *Trans. FAMENA* 37(2):103–113.
+8. Bolattürk, A. (2006). Determination of optimum insulation thickness for building walls with respect to various fuels and climate zones in Turkey. *Appl. Therm. Eng.* 26:1301–1309. doi:10.1016/j.applthermaleng.2005.10.019
+9. Kürekci, N. A. & Özcan, M. (2020). A practical method for determination of economic insulation thickness of steel, plastic and copper hot water pipes. *J. Therm. Eng.* 6(1):72–86.
+10. Gilbert-Hernández, A., Retirado-Mediaceja, Y., Laurencio-Alfonso, H., Palacios-Rodríguez, A. & Góngora-Leyva, E. (2016). Procedimiento para la selección del espesor óptimo económico de aislamiento térmico en tuberías con trazas de vapor. *Minería y Geología* 32(2):124–139.
+11. Chou, H.-M. (2003). Optimum interior area thermal resistance model to analyze the heat transfer characteristics of an insulated pipe with arbitrary shape. *Energy Convers. Manag.* 44(18):2915–2939. doi:10.1016/s0196-8904(03)00069-4
+12. Deniz, E., Rashid, A., Hasan, O. & Tahar, S. (2022). On the formalization of the heat conduction problem in HOL. CICM 2022. arXiv:2208.06642
+
+## 8. Cómo compilar
 
 ```bash
 curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh
 cd Lean
 lake exe cache get   # descarga Mathlib precompilado
-lake build
+lake build                        # incluye la auditoría de axiomas (Verificacion.lean)
+python3 scripts/gen_verificacion.py   # regenerar la auditoría al añadir teoremas
 ```
